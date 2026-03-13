@@ -1,6 +1,7 @@
 package org.example.controller;
 
 import org.example.service.AuthenticationService;
+import org.example.session.ConnectedUsersRegistry;
 import org.example.session.UserSession;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -18,6 +19,9 @@ public class LoginController {
     @Autowired
     private UserSession userSession;
 
+    @Autowired
+    private ConnectedUsersRegistry connectedUsersRegistry;
+
     @GetMapping("/login")
     public String loginPage() {
         return "login";
@@ -29,6 +33,7 @@ public class LoginController {
                         Model model) {
         if (authenticationService.authenticate(username, password)) {
             userSession.login(username);
+            connectedUsersRegistry.userLoggedIn(username);
             return "redirect:/home";
         }
         model.addAttribute("error", "Identifiants incorrects");
@@ -46,7 +51,17 @@ public class LoginController {
 
     @GetMapping("/logout")
     public String logout() {
+        connectedUsersRegistry.userLoggedOut(userSession.getUsername());
         userSession.logout();
         return "redirect:/login";
+    }
+
+    @GetMapping("/admin/users")
+    public String adminUsers(Model model) {
+        if (!userSession.isLoggedIn()) {
+            return "redirect:/login";
+        }
+        model.addAttribute("users", connectedUsersRegistry.getConnectedUsers());
+        return "admin-users";
     }
 }
